@@ -9,7 +9,8 @@ use DateTimeInterface;
  *
  * `f_protocol_sx` / `f_date_ypovolis_sx` reference the original declaration: they are filled for
  * corrections (E3.1C, E3.2C, E3.3C, E3.4C) and for follow-up forms (E3.1 extension/interruption,
- * E3.2 employer change/interruption), and left empty for a first submission.
+ * E3.2 employer change/interruption, E3.3 branch change/schedule change/interruption,
+ * E3.4 working time change/interruption), and left empty for a first submission.
  */
 trait HasProgramReference
 {

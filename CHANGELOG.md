@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-30
+
+### Added
+
+- Add **E3.3 follow-up forms** (ERGANI help files v8, announced 25/11/2026): `PracticalTrainingBranchChange` (WebE33CP) with `PracticalTrainingBranchChangeDeclaration`, `PracticalTrainingScheduleChange` (WebE33CO) with `PracticalTrainingScheduleChangeDeclaration` and `PracticalTrainingInterruption` (WebE33D) with `PracticalTrainingInterruptionDeclaration`, plus factories and `Ergani::sendPracticalTrainingBranchChange()` / `sendPracticalTrainingScheduleChange()` / `sendPracticalTrainingInterruption()`
+- Add **E3.4 follow-up forms**: `ApprenticeshipScheduleChange` (WebE34T) with `ApprenticeshipScheduleChangeDeclaration` and `ApprenticeshipInterruption` (WebE34D) with `ApprenticeshipInterruptionDeclaration`, plus factories and `Ergani::sendApprenticeshipScheduleChange()` / `sendApprenticeshipInterruption()`
+- Add `E33CP_v1.xsd`, `E33CO_v1.xsd`, `E33D_v1.xsd`, `E34T_v1.xsd` and `E34D_v1.xsd` to `xsd/`
+
 ## [2.3.0] - 2026-11-06
 
 See [UPGRADING.md](UPGRADING.md#upgrading-to-v23) if you extend models and override date setters.
@@ -333,7 +341,8 @@ Initial alpha release.
 - Renamed `Authentication` class to `AuthenticationLogin`
 - Renamed `clear` method to `failedAuthentication` in Token
 
-[Unreleased]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.0.3...v2.1.0

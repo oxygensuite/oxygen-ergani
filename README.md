@@ -14,8 +14,8 @@ A comprehensive PHP package for interacting with Greece's ERGANI II system, enab
 - **Internship Declarations (E3.5)** - Internship and practical training submissions
 - **Community Programs (E3.1)** - Employment of community-benefit program beneficiaries, extensions and interruptions
 - **Theoretical Training (E3.2)** - Theoretical training start, employer change and interruption declarations
-- **Practical Training (E3.3)** - Practical training start declarations and corrections
-- **Apprenticeship (E3.4)** - Apprenticeship start declarations and corrections
+- **Practical Training (E3.3)** - Practical training start declarations, corrections, branch/schedule changes and interruptions
+- **Apprenticeship (E3.4)** - Apprenticeship start declarations, corrections, working time changes and interruptions
 - **Termination Forms (E5)** - Voluntary resignations, retirements, and death terminations
 - **Dismissal Forms (E6)** - Employer-initiated terminations, transfers, and loan endings
 - **Fixed-Term Terminations (E7)** - Contract expirations and early terminations

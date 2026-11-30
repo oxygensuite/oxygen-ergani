@@ -6,13 +6,13 @@ The E3.4 form announces the start of an apprenticeship (μαθητεία) at a b
 
 | Property | Value |
 |----------|-------|
-| Document Classes | `Apprenticeship`, `ApprenticeshipCorrection` |
-| Action Codes | `WebE34` (declaration), `WebE34C` (correction) |
-| Declaration Model | `ApprenticeshipDeclaration` |
-| Schema | `E34_v1.xsd` (root `AnaggeliesE34` / `AnaggeliaE34`) |
+| Document Classes | `Apprenticeship`, `ApprenticeshipCorrection`, `ApprenticeshipScheduleChange`, `ApprenticeshipInterruption` |
+| Action Codes | `WebE34` (declaration), `WebE34C` (correction), `WebE34T` ([working time change](#working-time-change-webe34t)), `WebE34D` ([interruption](#interruption-webe34d)) |
+| Declaration Models | `ApprenticeshipDeclaration`, `ApprenticeshipScheduleChangeDeclaration`, `ApprenticeshipInterruptionDeclaration` |
+| Schemas | `E34_v1.xsd`, `E34T_v1.xsd`, `E34D_v1.xsd` (roots `AnaggeliesE34` / `AnaggeliaE34`, `AnaggeliesE34T`, `AnaggeliesE34D`) |
 
 ::: warning Availability
-As of November 2026 `WebE34` / `WebE34C` are accepted by **production**. The **trial** environment does not have them deployed yet and rejects them with `XSD File not found` / `Type: ... not valid`.
+As of November 2026 all E3.4 action codes (`WebE34`, `WebE34C`, `WebE34T`, `WebE34D`) are accepted by **production**. The **trial** environment does not have them deployed yet and rejects them with `XSD File not found` / `Type: ... not valid`, even though ERGANI announced the follow-up forms as available there.
 :::
 
 ## Basic Usage
@@ -197,6 +197,102 @@ Every element must be present in the payload; "Required" marks the elements whos
 | `setForeignFile()` | `f_foreign_file` | string | No | Third-country national labour-market access documents (base64-encoded PDF). |
 | `setMinorFile()` | `f_young_file` | string | No | Minor worker book (base64-encoded PDF). |
 
+## Follow-up Forms
+
+The follow-up forms below change or stop an apprenticeship declared with a previous E3.4. In both the related protocol/date reference the **original E3.4 declaration**, the beneficiary is identified by AFM only, and the certifier block (`setCertifier()`) is required.
+
+## Working Time Change (WebE34T)
+
+Changes the apprenticeship's working time organisation. The setters have the same names as in E3.4.
+
+```php
+use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\ApprenticeshipScheduleChange;
+use OxygenSuite\OxygenErgani\Models\Apprenticeship\ApprenticeshipScheduleChangeDeclaration;
+
+$scheduleChange = ApprenticeshipScheduleChangeDeclaration::make()
+    ->setBranchCode(0)
+    ->setRelatedSubmission('ΠΠ63', '09/09/2025')   // original E3.4 protocol & submission date
+    ->setAfm('123456789')                          // beneficiary AFM
+    ->setChangeDate('16/09/2025')
+    ->setScheduleDescription('ΔΕΥΤΕΡΑ-ΠΑΡΑΣΚΕΥΗ 09:00-15:00')
+    ->setBreakDescription('12:00-12:30')
+    ->setScheduleAttached(false)                   // required: 0 or 1
+    ->setLegalRepresentativeAfm('078776545')
+    ->setCertifier('ΛΟΓΙΣΤΗΣ', 'ΜΑΡΙΑ', 'ΛΟΓΙΣΤΡΙΑ', 'ΣΤΑΔΙΟΥ 10', '000000001')
+    ->withDefaults();
+
+$response = (new ApprenticeshipScheduleChange())->handle($scheduleChange);
+
+// or
+$responses = $ergani->sendApprenticeshipScheduleChange($scheduleChange);
+```
+
+### Working Time Change Field Reference
+
+| Method | API Field | Type | Required | Description |
+|--------|-----------|------|----------|-------------|
+| `setBranchCode()` | `f_aa_pararthmatos` | int\|string | Yes | Branch sequence number (0 for HQ) |
+| `setRelatedProtocol()` | `f_protocol_sx` | string | No | Protocol of the original E3.4 declaration. |
+| `setRelatedDate()` | `f_date_ypovolis_sx` | DateTimeInterface\|string | No | Submission date of the original E3.4 declaration (DD/MM/YYYY). |
+| `setAfm()` | `f_mea_afm` | string | Yes | AFM of the beneficiary. |
+| `setChangeDate()` | `f_tropopoihsh_date` | DateTimeInterface\|string | Yes | Date the new schedule applies from (DD/MM/YYYY). |
+| `setScheduleDescription()` | `f_orario` | string | Yes | Apprenticeship days and start/end hours (free text, 1-200 characters). |
+| `setBreakDescription()` | `f_orario_dialeima` | string | No | Break hours (free text, max 200). |
+| `setScheduleAttached()` | `f_wres_external` | string\|bool | Yes | Schedule given in an attached file: `0`=No, `1`=Yes. Empty is not accepted; `withDefaults()` fills `0`. |
+| `setLegalRepresentativeAfm()` | `f_mek_afm` | string | Yes | AFM of the responsible provider / legal representative. |
+| `setCertifierLastName()` | `f_eponymo` | string | Yes | Certifier last name |
+| `setCertifierFirstName()` | `f_onoma` | string | Yes | Certifier first name |
+| `setCertifierCapacity()` | `f_idiotita` | string | Yes | Capacity of the certifying person (e.g. accountant) |
+| `setCertifierAddress()` | `f_dieythinsi` | string | Yes | Certifier address |
+| `setCertifierAfm()` | `f_afm_bebaiwn` | string | Yes | AFM of the certifying person |
+| `setFormFile()` | `f_file` | string | No | Signed form (base64-encoded PDF). |
+| `setForeignFile()` | `f_foreign_file` | string | No | Third-country national labour-market access documents (base64-encoded PDF). |
+| `setMinorFile()` | `f_young_file` | string | No | Minor worker book (base64-encoded PDF). |
+
+## Interruption (WebE34D)
+
+Reports the interruption of the apprenticeship. The interruption reason (`f_diakoph_aitiologia`) is a **3-digit code**, as in E3.1.
+
+```php
+use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\ApprenticeshipInterruption;
+use OxygenSuite\OxygenErgani\Models\Apprenticeship\ApprenticeshipInterruptionDeclaration;
+
+$interruption = ApprenticeshipInterruptionDeclaration::make()
+    ->setBranchCode(0)
+    ->setRelatedSubmission('ΠΠ63', '09/09/2025')
+    ->setAfm('123456789')
+    ->setInterruptionDate('30/09/2025')
+    ->setInterruptionReason('001')                 // 3-digit reason code
+    ->setLegalRepresentativeAfm('078776545')
+    ->setCertifier('ΛΟΓΙΣΤΗΣ', 'ΜΑΡΙΑ', 'ΛΟΓΙΣΤΡΙΑ', 'ΣΤΑΔΙΟΥ 10', '000000001')
+    ->withDefaults();
+
+$response = (new ApprenticeshipInterruption())->handle($interruption);
+
+// or
+$responses = $ergani->sendApprenticeshipInterruption($interruption);
+```
+
+### Interruption Field Reference
+
+| Method | API Field | Type | Required | Description |
+|--------|-----------|------|----------|-------------|
+| `setBranchCode()` | `f_aa_pararthmatos` | int\|string | Yes | Branch sequence number (0 for HQ) |
+| `setRelatedProtocol()` | `f_protocol_sx` | string | No | Protocol of the original E3.4 declaration. |
+| `setRelatedDate()` | `f_date_ypovolis_sx` | DateTimeInterface\|string | No | Submission date of the original E3.4 declaration (DD/MM/YYYY). |
+| `setAfm()` | `f_mea_afm` | string | Yes | AFM of the beneficiary. |
+| `setInterruptionDate()` | `f_diakoph_date` | DateTimeInterface\|string | Yes | Interruption date (DD/MM/YYYY). |
+| `setInterruptionReason()` | `f_diakoph_aitiologia` | string | Yes | Interruption reason code (3 digits). |
+| `setLegalRepresentativeAfm()` | `f_mek_afm` | string | Yes | AFM of the responsible provider / legal representative. |
+| `setCertifierLastName()` | `f_eponymo` | string | Yes | Certifier last name |
+| `setCertifierFirstName()` | `f_onoma` | string | Yes | Certifier first name |
+| `setCertifierCapacity()` | `f_idiotita` | string | Yes | Capacity of the certifying person (e.g. accountant) |
+| `setCertifierAddress()` | `f_dieythinsi` | string | Yes | Certifier address |
+| `setCertifierAfm()` | `f_afm_bebaiwn` | string | Yes | AFM of the certifying person |
+| `setFormFile()` | `f_file` | string | No | Signed form (base64-encoded PDF). |
+| `setForeignFile()` | `f_foreign_file` | string | No | Third-country national labour-market access documents (base64-encoded PDF). |
+| `setMinorFile()` | `f_young_file` | string | No | Minor worker book (base64-encoded PDF). |
+
 ## Response Handling
 
 ```php
@@ -231,6 +327,19 @@ $declaration = ApprenticeshipDeclaration::factory()
     ->forBranch(1)
     ->asMinor('ΒΑ123456')                        // minor worker book number
     ->asCorrection('ΑΚ123', '01/10/2026')
+    ->make();
+
+// Follow-up forms
+use OxygenSuite\OxygenErgani\Models\Apprenticeship\ApprenticeshipInterruptionDeclaration;
+use OxygenSuite\OxygenErgani\Models\Apprenticeship\ApprenticeshipScheduleChangeDeclaration;
+
+$scheduleChange = ApprenticeshipScheduleChangeDeclaration::factory()
+    ->forDeclaration('ΠΠ63', '09/09/2026')
+    ->withAttachedSchedule()
+    ->make();
+
+$interruption = ApprenticeshipInterruptionDeclaration::factory()
+    ->interruptedOn('30/09/2026', '002')
     ->make();
 ```
 

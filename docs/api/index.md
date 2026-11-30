@@ -133,6 +133,9 @@ Documents handle submissions to the ERGANI API:
 | `TheoreticalTrainingInterruption` | WebE32D | E3.2 training interruption |
 | `PracticalTraining` | WebE33 | Practical training start (E3.3) |
 | `PracticalTrainingCorrection` | WebE33C | E3.3 correction |
+| `PracticalTrainingBranchChange` | WebE33CP | E3.3 branch change |
+| `PracticalTrainingScheduleChange` | WebE33CO | E3.3 schedule change |
+| `PracticalTrainingInterruption` | WebE33D | E3.3 practical training interruption |
 
 ### Apprenticeship Documents (E3.4)
 
@@ -140,6 +143,8 @@ Documents handle submissions to the ERGANI API:
 |-------|--------|-------------|
 | `Apprenticeship` | WebE34 | Apprenticeship start |
 | `ApprenticeshipCorrection` | WebE34C | E3.4 correction |
+| `ApprenticeshipScheduleChange` | WebE34T | E3.4 working time change |
+| `ApprenticeshipInterruption` | WebE34D | E3.4 apprenticeship interruption |
 
 ### Motorcycle Documents (E13)
 

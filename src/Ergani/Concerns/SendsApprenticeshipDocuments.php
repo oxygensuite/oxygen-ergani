@@ -5,7 +5,11 @@ namespace OxygenSuite\OxygenErgani\Ergani\Concerns;
 use OxygenSuite\OxygenErgani\Exceptions\ErganiException;
 use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\Apprenticeship;
 use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\ApprenticeshipCorrection;
+use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\ApprenticeshipInterruption;
+use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\ApprenticeshipScheduleChange;
 use OxygenSuite\OxygenErgani\Models\Apprenticeship\ApprenticeshipDeclaration;
+use OxygenSuite\OxygenErgani\Models\Apprenticeship\ApprenticeshipInterruptionDeclaration;
+use OxygenSuite\OxygenErgani\Models\Apprenticeship\ApprenticeshipScheduleChangeDeclaration;
 use OxygenSuite\OxygenErgani\Responses\SubmissionResponse;
 
 trait SendsApprenticeshipDocuments
@@ -35,6 +39,34 @@ trait SendsApprenticeshipDocuments
     public function sendApprenticeshipCorrection(ApprenticeshipDeclaration|array $declarations): array
     {
         return (new ApprenticeshipCorrection($this->accessToken, $this->environment, $this->config))
+            ->handle($declarations);
+    }
+
+    /**
+     * Submit apprenticeship working time change (E3.4 schedule change).
+     *
+     * @param ApprenticeshipScheduleChangeDeclaration|ApprenticeshipScheduleChangeDeclaration[] $declarations
+     *
+     * @return SubmissionResponse[]
+     * @throws ErganiException
+     */
+    public function sendApprenticeshipScheduleChange(ApprenticeshipScheduleChangeDeclaration|array $declarations): array
+    {
+        return (new ApprenticeshipScheduleChange($this->accessToken, $this->environment, $this->config))
+            ->handle($declarations);
+    }
+
+    /**
+     * Submit apprenticeship interruption (E3.4 interruption).
+     *
+     * @param ApprenticeshipInterruptionDeclaration|ApprenticeshipInterruptionDeclaration[] $declarations
+     *
+     * @return SubmissionResponse[]
+     * @throws ErganiException
+     */
+    public function sendApprenticeshipInterruption(ApprenticeshipInterruptionDeclaration|array $declarations): array
+    {
+        return (new ApprenticeshipInterruption($this->accessToken, $this->environment, $this->config))
             ->handle($declarations);
     }
 }

@@ -105,8 +105,8 @@ Factories mirror the model namespace structure:
 | Sixth Day | `SixthDayDeclaration` |
 | Pre-Announcement | `ExemptionDeclaration` |
 | Community Programs (E3.1) | `CommunityProgramDeclaration`, `CommunityProgramExtensionDeclaration`, `CommunityProgramInterruptionDeclaration` |
-| Training (E3.2/E3.3) | `TheoreticalTrainingDeclaration`, `TheoreticalTrainingEmployerChangeDeclaration`, `TheoreticalTrainingInterruptionDeclaration`, `PracticalTrainingDeclaration` |
-| Apprenticeship (E3.4) | `ApprenticeshipDeclaration` |
+| Training (E3.2/E3.3) | `TheoreticalTrainingDeclaration`, `TheoreticalTrainingEmployerChangeDeclaration`, `TheoreticalTrainingInterruptionDeclaration`, `PracticalTrainingDeclaration`, `PracticalTrainingBranchChangeDeclaration`, `PracticalTrainingScheduleChangeDeclaration`, `PracticalTrainingInterruptionDeclaration` |
+| Apprenticeship (E3.4) | `ApprenticeshipDeclaration`, `ApprenticeshipScheduleChangeDeclaration`, `ApprenticeshipInterruptionDeclaration` |
 | Internship (E3.5) | `InternshipDeclaration` |
 
 ## Greek Data Provider

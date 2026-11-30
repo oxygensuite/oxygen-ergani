@@ -6,13 +6,13 @@ The E3.3 form announces the start of the practical training (πρακτική ά
 
 | Property | Value |
 |----------|-------|
-| Document Classes | `PracticalTraining`, `PracticalTrainingCorrection` |
-| Action Codes | `WebE33` (declaration), `WebE33C` (correction) |
-| Declaration Model | `PracticalTrainingDeclaration` |
-| Schema | `E33_v1.xsd` (root `AnaggeliesE33` / `AnaggeliaE33`) |
+| Document Classes | `PracticalTraining`, `PracticalTrainingCorrection`, `PracticalTrainingBranchChange`, `PracticalTrainingScheduleChange`, `PracticalTrainingInterruption` |
+| Action Codes | `WebE33` (declaration), `WebE33C` (correction), `WebE33CP` ([branch change](#branch-change-webe33cp)), `WebE33CO` ([schedule change](#schedule-change-webe33co)), `WebE33D` ([interruption](#interruption-webe33d)) |
+| Declaration Models | `PracticalTrainingDeclaration`, `PracticalTrainingBranchChangeDeclaration`, `PracticalTrainingScheduleChangeDeclaration`, `PracticalTrainingInterruptionDeclaration` |
+| Schemas | `E33_v1.xsd`, `E33CP_v1.xsd`, `E33CO_v1.xsd`, `E33D_v1.xsd` (roots `AnaggeliesE33` / `AnaggeliaE33`, `AnaggeliesE33CP`, ...) |
 
 ::: warning Availability
-As of November 2026 `WebE33` / `WebE33C` are accepted by **production**. The **trial** environment does not have them deployed yet and rejects them with `XSD File not found` / `Type: ... not valid`.
+As of November 2026 all E3.3 action codes (`WebE33`, `WebE33C`, `WebE33CP`, `WebE33CO`, `WebE33D`) are accepted by **production**. The **trial** environment does not have them deployed yet and rejects them with `XSD File not found` / `Type: ... not valid`, even though ERGANI announced the follow-up forms as available there.
 :::
 
 ## Basic Usage
@@ -200,6 +200,145 @@ Every element must be present in the payload; "Required" marks the elements whos
 | `setForeignFile()` | `f_foreign_file` | string | No | Third-country national labour-market access documents (base64-encoded PDF). |
 | `setMinorFile()` | `f_young_file` | string | No | Minor worker book (base64-encoded PDF). |
 
+## Follow-up Forms
+
+The follow-up forms below change or stop a practical training declared with a previous E3.3. In all of them the related protocol/date reference the **original E3.3 declaration** and the beneficiary is identified by AFM only.
+
+## Branch Change (WebE33CP)
+
+Moves the beneficiary to another branch of the practical training business (`f_cpractice_*` fields).
+
+```php
+use OxygenSuite\OxygenErgani\Http\Documents\Training\PracticalTrainingBranchChange;
+use OxygenSuite\OxygenErgani\Models\Training\PracticalTrainingBranchChangeDeclaration;
+
+$branchChange = PracticalTrainingBranchChangeDeclaration::make()
+    ->setBranchCode(0)
+    ->setRelatedSubmission('ΠΠ68', '10/09/2025')   // original E3.3 protocol & submission date
+    ->setAfm('123456789')                          // beneficiary AFM
+    ->setChangeDate('01/10/2025')
+    ->setNewBranchCode(2)                          // Α/Α of the new branch
+    ->setNewBranchActivityCode('4673')             // ΚΑΔ (4 digits)
+    ->setNewBranchMunicipalityCode('91860101')     // Kallikratis (8 digits)
+    ->setNewBranchWorkforce(men: 12, women: 8, minors: 0)
+    ->setLegalRepresentativeAfm('078776545')
+    ->withDefaults();
+
+$response = (new PracticalTrainingBranchChange())->handle($branchChange);
+
+// or
+$responses = $ergani->sendPracticalTrainingBranchChange($branchChange);
+```
+
+### Branch Change Field Reference
+
+| Method | API Field | Type | Required | Description |
+|--------|-----------|------|----------|-------------|
+| `setBranchCode()` | `f_aa_pararthmatos` | int\|string | Yes | Branch sequence number (0 for HQ) |
+| `setRelatedProtocol()` | `f_protocol_sx` | string | No | Protocol of the original E3.3 declaration. |
+| `setRelatedDate()` | `f_date_ypovolis_sx` | DateTimeInterface\|string | No | Submission date of the original E3.3 declaration (DD/MM/YYYY). |
+| `setAfm()` | `f_mea_afm` | string | Yes | AFM of the beneficiary. |
+| `setChangeDate()` | `f_cpractice_date` | DateTimeInterface\|string | No | Date of the move (DD/MM/YYYY). |
+| `setNewBranchCode()` | `f_cpractice_mpa_aa` | int\|string | Yes | Serial number of the new branch (up to 5 digits). |
+| `setNewBranchActivityCode()` | `f_cpractice_mpa_stakod` | string | Yes | Activity code (ΚΑΔ) of the new branch (4 digits). |
+| `setNewBranchMunicipalityCode()` | `f_cpractice_mpa_kallikratis` | string | Yes | Kallikratis code of the new branch (8 digits). |
+| `setNewBranchMenCount()` | `f_cpractice_mpa_men` | int\|string | Yes | Men employed at the new branch (up to 3 digits). |
+| `setNewBranchWomenCount()` | `f_cpractice_mpa_women` | int\|string | Yes | Women employed at the new branch (up to 3 digits). |
+| `setNewBranchMinorsCount()` | `f_cpractice_mpa_minors` | int\|string | Yes | Minors employed at the new branch (up to 3 digits). |
+| `setLegalRepresentativeAfm()` | `f_mek_afm` | string | Yes | AFM of the responsible provider / legal representative. |
+| `setFormFile()` | `f_file` | string | No | Signed form (base64-encoded PDF). |
+| `setForeignFile()` | `f_foreign_file` | string | No | Third-country national labour-market access documents (base64-encoded PDF). |
+| `setMinorFile()` | `f_young_file` | string | No | Minor worker book (base64-encoded PDF). |
+
+`setNewBranchWorkforce(int $men, int $women, int $minors = 0)` sets the three counts in one call.
+
+## Schedule Change (WebE33CO)
+
+Changes the training schedule and period. The setters have the same names as in E3.3 but write this form's `f_change_*` fields; weekly hours are free text here too.
+
+```php
+use OxygenSuite\OxygenErgani\Http\Documents\Training\PracticalTrainingScheduleChange;
+use OxygenSuite\OxygenErgani\Models\Training\PracticalTrainingScheduleChangeDeclaration;
+
+$scheduleChange = PracticalTrainingScheduleChangeDeclaration::make()
+    ->setBranchCode(0)
+    ->setRelatedSubmission('ΠΠ68', '10/09/2025')
+    ->setAfm('123456789')
+    ->setChangeDate('15/09/2025')
+    ->setScheduleDescription('ΔΕΥΤΕΡΑ-ΠΑΡΑΣΚΕΥΗ 09:00-15:00')
+    ->setWeeklyHours('30')
+    ->setBreakDescription('12:00-12:30')
+    ->setScheduleAttached(false)
+    ->setFixedTermPeriod('15/09/2025', '31/12/2025')
+    ->setLegalRepresentativeAfm('078776545')
+    ->withDefaults();
+
+$response = (new PracticalTrainingScheduleChange())->handle($scheduleChange);
+
+// or
+$responses = $ergani->sendPracticalTrainingScheduleChange($scheduleChange);
+```
+
+### Schedule Change Field Reference
+
+| Method | API Field | Type | Required | Description |
+|--------|-----------|------|----------|-------------|
+| `setBranchCode()` | `f_aa_pararthmatos` | int\|string | Yes | Branch sequence number (0 for HQ) |
+| `setRelatedProtocol()` | `f_protocol_sx` | string | No | Protocol of the original E3.3 declaration. |
+| `setRelatedDate()` | `f_date_ypovolis_sx` | DateTimeInterface\|string | No | Submission date of the original E3.3 declaration (DD/MM/YYYY). |
+| `setAfm()` | `f_mea_afm` | string | Yes | AFM of the beneficiary. |
+| `setChangeDate()` | `f_change_date` | DateTimeInterface\|string | Yes | Date the new schedule applies from (DD/MM/YYYY). |
+| `setScheduleDescription()` | `f_change_orario` | string | No | Training days and start/end hours (free text, max 200). |
+| `setWeeklyHours()` | `f_change_week_hours` | int\|string | No | Weekly training hours (free text, max 200). |
+| `setBreakDescription()` | `f_change_orario_dialeima` | string | No | Break hours (free text, max 200). |
+| `setScheduleAttached()` | `f_change_wres_external` | string\|bool | No | Schedule given in an attached file: `0`=No, `1`=Yes, or empty. |
+| `setStartDate()` | `f_change_orismenou_apo` | DateTimeInterface\|string | Yes | Practical training start date (DD/MM/YYYY). |
+| `setEndDate()` | `f_change_orismenou_ews` | DateTimeInterface\|string | Yes | Practical training end date (DD/MM/YYYY). |
+| `setLegalRepresentativeAfm()` | `f_mek_afm` | string | Yes | AFM of the responsible provider / legal representative. |
+| `setFormFile()` | `f_file` | string | No | Signed form (base64-encoded PDF). |
+| `setForeignFile()` | `f_foreign_file` | string | No | Third-country national labour-market access documents (base64-encoded PDF). |
+| `setMinorFile()` | `f_young_file` | string | No | Minor worker book (base64-encoded PDF). |
+
+`setFixedTermPeriod($from, $to)` sets both period dates in one call.
+
+## Interruption (WebE33D)
+
+Reports the interruption of the practical training. The reason is **free text** (max 200 characters), unlike the 3-digit code of E3.4.
+
+```php
+use OxygenSuite\OxygenErgani\Http\Documents\Training\PracticalTrainingInterruption;
+use OxygenSuite\OxygenErgani\Models\Training\PracticalTrainingInterruptionDeclaration;
+
+$interruption = PracticalTrainingInterruptionDeclaration::make()
+    ->setBranchCode(0)
+    ->setRelatedSubmission('ΠΠ68', '10/09/2025')
+    ->setAfm('123456789')
+    ->setInterruptionDate('30/09/2025')
+    ->setInterruptionReason('ΑΠΟΧΩΡΗΣΗ ΩΦΕΛΟΥΜΕΝΟΥ')
+    ->setLegalRepresentativeAfm('078776545')
+    ->withDefaults();
+
+$response = (new PracticalTrainingInterruption())->handle($interruption);
+
+// or
+$responses = $ergani->sendPracticalTrainingInterruption($interruption);
+```
+
+### Interruption Field Reference
+
+| Method | API Field | Type | Required | Description |
+|--------|-----------|------|----------|-------------|
+| `setBranchCode()` | `f_aa_pararthmatos` | int\|string | Yes | Branch sequence number (0 for HQ) |
+| `setRelatedProtocol()` | `f_protocol_sx` | string | No | Protocol of the original E3.3 declaration. |
+| `setRelatedDate()` | `f_date_ypovolis_sx` | DateTimeInterface\|string | No | Submission date of the original E3.3 declaration (DD/MM/YYYY). |
+| `setAfm()` | `f_mea_afm` | string | Yes | AFM of the beneficiary. |
+| `setInterruptionDate()` | `f_diakoph_date` | DateTimeInterface\|string | Yes | Interruption date (DD/MM/YYYY). |
+| `setInterruptionReason()` | `f_diakoph_aitiologia_other` | string | No | Interruption reason (free text, max 200). |
+| `setLegalRepresentativeAfm()` | `f_mek_afm` | string | Yes | AFM of the responsible provider / legal representative. |
+| `setFormFile()` | `f_file` | string | No | Signed form (base64-encoded PDF). |
+| `setForeignFile()` | `f_foreign_file` | string | No | Third-country national labour-market access documents (base64-encoded PDF). |
+| `setMinorFile()` | `f_young_file` | string | No | Minor worker book (base64-encoded PDF). |
+
 ## Response Handling
 
 ```php
@@ -234,6 +373,24 @@ $declaration = PracticalTrainingDeclaration::factory()
     ->forBranch(1)
     ->withTheoryProvider('000000001', eopepCode: '1234567', branch: 0)
     ->asCorrection('ΑΚ123', '01/10/2026')
+    ->make();
+
+// Follow-up forms
+use OxygenSuite\OxygenErgani\Models\Training\PracticalTrainingBranchChangeDeclaration;
+use OxygenSuite\OxygenErgani\Models\Training\PracticalTrainingInterruptionDeclaration;
+use OxygenSuite\OxygenErgani\Models\Training\PracticalTrainingScheduleChangeDeclaration;
+
+$branchChange = PracticalTrainingBranchChangeDeclaration::factory()
+    ->forDeclaration('ΠΠ68', '10/09/2026')
+    ->toBranch(2, activityCode: '4673', municipalityCode: '91860101')
+    ->make();
+
+$scheduleChange = PracticalTrainingScheduleChangeDeclaration::factory()
+    ->withAttachedSchedule()
+    ->make();
+
+$interruption = PracticalTrainingInterruptionDeclaration::factory()
+    ->interruptedOn('30/09/2026', 'ΑΠΟΧΩΡΗΣΗ ΩΦΕΛΟΥΜΕΝΟΥ')
     ->make();
 ```
 

@@ -11,6 +11,8 @@
 
 use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\Apprenticeship;
 use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\ApprenticeshipCorrection;
+use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\ApprenticeshipInterruption;
+use OxygenSuite\OxygenErgani\Http\Documents\Apprenticeship\ApprenticeshipScheduleChange;
 use OxygenSuite\OxygenErgani\Http\Documents\CommunityProgram\CommunityProgramEmployment;
 use OxygenSuite\OxygenErgani\Http\Documents\CommunityProgram\CommunityProgramEmploymentCorrection;
 use OxygenSuite\OxygenErgani\Http\Documents\CommunityProgram\CommunityProgramExtension;
@@ -50,7 +52,10 @@ use OxygenSuite\OxygenErgani\Http\Documents\Termination\TerminationByDeath;
 use OxygenSuite\OxygenErgani\Http\Documents\Termination\VoluntaryExitCompensation;
 use OxygenSuite\OxygenErgani\Http\Documents\Termination\VoluntaryResignation;
 use OxygenSuite\OxygenErgani\Http\Documents\Training\PracticalTraining;
+use OxygenSuite\OxygenErgani\Http\Documents\Training\PracticalTrainingBranchChange;
 use OxygenSuite\OxygenErgani\Http\Documents\Training\PracticalTrainingCorrection;
+use OxygenSuite\OxygenErgani\Http\Documents\Training\PracticalTrainingInterruption;
+use OxygenSuite\OxygenErgani\Http\Documents\Training\PracticalTrainingScheduleChange;
 use OxygenSuite\OxygenErgani\Http\Documents\Training\TheoreticalTraining;
 use OxygenSuite\OxygenErgani\Http\Documents\Training\TheoreticalTrainingCorrection;
 use OxygenSuite\OxygenErgani\Http\Documents\Training\TheoreticalTrainingEmployerChange;
@@ -317,11 +322,41 @@ return [
             'E33C' => PracticalTrainingCorrection::class,
         ],
     ],
+    'E33CP' => [
+        'xsd' => 'E33CP_v1.xsd',
+        'documents' => [
+            'E33CP' => PracticalTrainingBranchChange::class,
+        ],
+    ],
+    'E33CO' => [
+        'xsd' => 'E33CO_v1.xsd',
+        'documents' => [
+            'E33CO' => PracticalTrainingScheduleChange::class,
+        ],
+    ],
+    'E33D' => [
+        'xsd' => 'E33D_v1.xsd',
+        'documents' => [
+            'E33D' => PracticalTrainingInterruption::class,
+        ],
+    ],
     'E34' => [
         'xsd' => 'E34_v1.xsd',
         'documents' => [
             'E34' => Apprenticeship::class,
             'E34C' => ApprenticeshipCorrection::class,
+        ],
+    ],
+    'E34T' => [
+        'xsd' => 'E34T_v1.xsd',
+        'documents' => [
+            'E34T' => ApprenticeshipScheduleChange::class,
+        ],
+    ],
+    'E34D' => [
+        'xsd' => 'E34D_v1.xsd',
+        'documents' => [
+            'E34D' => ApprenticeshipInterruption::class,
         ],
     ],
     'E14' => [

@@ -1106,6 +1106,42 @@ public function sendPracticalTrainingCorrection(PracticalTrainingDeclaration|arr
 
 ---
 
+### sendPracticalTrainingBranchChange()
+
+Move a beneficiary declared with a previous E3.3 to another branch of the practical training business (WebE33CP). Reference the **original E3.3**.
+
+```php
+public function sendPracticalTrainingBranchChange(PracticalTrainingBranchChangeDeclaration|array $declarations): array
+```
+
+**Returns:** `array<int, SubmissionResponse>`
+
+---
+
+### sendPracticalTrainingScheduleChange()
+
+Change the schedule and period of a practical training declared with a previous E3.3 (WebE33CO). Reference the **original E3.3**.
+
+```php
+public function sendPracticalTrainingScheduleChange(PracticalTrainingScheduleChangeDeclaration|array $declarations): array
+```
+
+**Returns:** `array<int, SubmissionResponse>`
+
+---
+
+### sendPracticalTrainingInterruption()
+
+Submit an interruption of a practical training declared with a previous E3.3 (WebE33D). Reference the **original E3.3**; the reason is free text.
+
+```php
+public function sendPracticalTrainingInterruption(PracticalTrainingInterruptionDeclaration|array $declarations): array
+```
+
+**Returns:** `array<int, SubmissionResponse>`
+
+---
+
 ## Apprenticeship Documents (E3.4)
 
 ### sendApprenticeship()
@@ -1126,6 +1162,30 @@ Submit a correction of a previous E3.4 declaration (WebE34C). Reference the orig
 
 ```php
 public function sendApprenticeshipCorrection(ApprenticeshipDeclaration|array $declarations): array
+```
+
+**Returns:** `array<int, SubmissionResponse>`
+
+---
+
+### sendApprenticeshipScheduleChange()
+
+Change the working time organisation of an apprenticeship declared with a previous E3.4 (WebE34T). Reference the **original E3.4**.
+
+```php
+public function sendApprenticeshipScheduleChange(ApprenticeshipScheduleChangeDeclaration|array $declarations): array
+```
+
+**Returns:** `array<int, SubmissionResponse>`
+
+---
+
+### sendApprenticeshipInterruption()
+
+Submit an interruption of an apprenticeship declared with a previous E3.4 (WebE34D). Reference the **original E3.4**; the reason is a 3-digit code.
+
+```php
+public function sendApprenticeshipInterruption(ApprenticeshipInterruptionDeclaration|array $declarations): array
 ```
 
 **Returns:** `array<int, SubmissionResponse>`
@@ -1562,8 +1622,13 @@ $responses = $ergani->sendHiringNew($declarations);
 | | `sendTheoreticalTrainingInterruption()` | WebE32D | E3.2 training interruption |
 | | `sendPracticalTraining()` | WebE33 | Practical training start (E3.3) |
 | | `sendPracticalTrainingCorrection()` | WebE33C | E3.3 correction |
+| | `sendPracticalTrainingBranchChange()` | WebE33CP | E3.3 branch change |
+| | `sendPracticalTrainingScheduleChange()` | WebE33CO | E3.3 schedule change |
+| | `sendPracticalTrainingInterruption()` | WebE33D | E3.3 practical training interruption |
 | **Apprenticeship** | `sendApprenticeship()` | WebE34 | Apprenticeship start (E3.4) |
 | | `sendApprenticeshipCorrection()` | WebE34C | E3.4 correction |
+| | `sendApprenticeshipScheduleChange()` | WebE34T | E3.4 working time change |
+| | `sendApprenticeshipInterruption()` | WebE34D | E3.4 apprenticeship interruption |
 | **Motorcycle** | `sendMotorcycleUse()` | WebE13 | Moped/motorcycle use by employees |
 | **Internship** | `sendInternshipDeclaration()` | WebE35 | Internship (E3.5) |
 | | `sendInternshipCorrection()` | WebE35C | Internship correction |
