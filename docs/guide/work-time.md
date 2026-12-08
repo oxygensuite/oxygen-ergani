@@ -242,7 +242,7 @@ The `WorkTimeType` enum defines all available time entry types. Codes are source
 | `LEAVE_OTHER` | ΑΔΑΛ | Other leave | Άδεια Άλλη |
 
 ::: tip More Leave Types
-The enum includes 28+ leave types. See the [Enums API reference](/api/enums/work-time#worktimetype) for the complete list.
+The enum includes 40 leave types (32 full-day, 8 hourly). See the [Enums API reference](/api/enums/work-time#worktimetype) for the complete list.
 :::
 
 ### Leave Types (Hourly)
@@ -282,9 +282,9 @@ Get subsets of types for specific use cases:
 WorkTimeType::work();         // [WORK, REMOTE_WORK]
 WorkTimeType::rest();         // [REST, NON_WORKING]
 WorkTimeType::schedule();     // work + rest combined
-WorkTimeType::dayLeaves();    // 29 full-day leave types
-WorkTimeType::hourlyLeaves(); // 7 hourly leave types
-WorkTimeType::leaves();       // all 36 leave types
+WorkTimeType::dayLeaves();    // 32 full-day leave types
+WorkTimeType::hourlyLeaves(); // 8 hourly leave types
+WorkTimeType::leaves();       // all 40 leave types
 WorkTimeType::overtime();     // [OVERTIME, NO_OVERTIME]
 
 // Check what category a type belongs to

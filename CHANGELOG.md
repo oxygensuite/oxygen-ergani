@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-09
+
+### Added
+
+- Add the `WorkTimeType` leave codes ERGANI added on production: `LEAVE_BEREAVED_PARENTS` (ΑΔΠΓ), `LEAVE_GYNECOLOGICAL` (ΑΔΓΕ), `LEAVE_ELECTION` (ΑΔΕΚΛ) and the hourly `HOURLY_DISABLED_CHILD_PARENT` (ΩΑΜΓΤΑ); `dayLeaves()` now returns 32 cases and `hourlyLeaves()` 8
+
 ## [2.4.0] - 2026-11-30
 
 ### Added
@@ -341,7 +347,8 @@ Initial alpha release.
 - Renamed `Authentication` class to `AuthenticationLogin`
 - Renamed `clear` method to `failedAuthentication` in Token
 
-[Unreleased]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.4.1...HEAD
+[2.4.1]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.1.0...v2.2.0

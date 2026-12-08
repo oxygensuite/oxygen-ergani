@@ -48,7 +48,7 @@ enum WorkTimeType: string
 
 ### Leave Types (Full-Day)
 
-The enum includes 29 full-day leave types. Common ones include:
+The enum includes 32 full-day leave types. Common ones include:
 
 | Case | Value | English | Greek |
 |------|-------|---------|-------|
@@ -63,10 +63,13 @@ The enum includes 29 full-day leave types. Common ones include:
 | `LEAVE_BLOOD_DONATION` | ΑΔΑΙΜ | Blood donation leave | Αιμοδοτική άδεια |
 | `LEAVE_EXAMINATION` | ΑΔΕΞ | Examination leave | Άδεια εξετάσεων |
 | `LEAVE_OTHER` | ΑΔΑΛ | Other leave | Άδεια Άλλη |
+| `LEAVE_BEREAVED_PARENTS` | ΑΔΠΓ | Bereaved parents leave | Άδεια πενθούντων γονέων |
+| `LEAVE_GYNECOLOGICAL` | ΑΔΓΕ | Gynecological examination leave | Άδεια γυναικολογικού ελέγχου |
+| `LEAVE_ELECTION` | ΑΔΕΚΛ | Election leave | Εκλογική άδεια |
 
 ### Leave Types (Hourly)
 
-7 hourly leave variants for partial-day absences:
+8 hourly leave variants for partial-day absences:
 
 | Case | Value | English | Greek |
 |------|-------|---------|-------|
@@ -77,6 +80,7 @@ The enum includes 29 full-day leave types. Common ones include:
 | `HOURLY_PRENATAL` | ΩΑΠΕ | Prenatal examination leave (hours) | Άδεια εξετάσεων προγεννητικού ελέγχου (ΩΡΕΣ) |
 | `HOURLY_SCHOOL_PERFORMANCE` | ΩΑΠΣΕΤ | School performance leave (hours) | Άδεια παρακολούθησης σχολικής επίδοσης τέκνου (ΩΡΕΣ) |
 | `HOURLY_OTHER` | ΩΑΑΛ | Other leave (hours) | Άδεια Άλλη (ΩΡΕΣ) |
+| `HOURLY_DISABLED_CHILD_PARENT` | ΩΑΜΓΤΑ | Reduced hours for parents of children with disability (hours) | Μειωμένο ωράριο γονέων παιδιών με αναπηρία (ΩΡΕΣ) |
 
 ### Overtime
 
@@ -96,9 +100,9 @@ The enum includes 29 full-day leave types. Common ones include:
 WorkTimeType::work();         // [WORK, REMOTE_WORK]
 WorkTimeType::rest();         // [REST, NON_WORKING]
 WorkTimeType::schedule();     // work + rest combined (for weekly schedule dropdowns)
-WorkTimeType::dayLeaves();    // 29 full-day leave types
-WorkTimeType::hourlyLeaves(); // 7 hourly leave types
-WorkTimeType::leaves();       // all 36 leave types combined
+WorkTimeType::dayLeaves();    // 32 full-day leave types
+WorkTimeType::hourlyLeaves(); // 8 hourly leave types
+WorkTimeType::leaves();       // all 40 leave types combined
 WorkTimeType::overtime();     // [OVERTIME, NO_OVERTIME]
 ```
 

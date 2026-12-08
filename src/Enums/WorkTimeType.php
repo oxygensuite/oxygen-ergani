@@ -126,6 +126,15 @@ enum WorkTimeType: string
     #[Label('Other leave', 'Άδεια Άλλη')]
     case LEAVE_OTHER = 'ΑΔΑΛ';
 
+    #[Label('Bereaved parents leave', 'Άδεια πενθούντων γονέων')]
+    case LEAVE_BEREAVED_PARENTS = 'ΑΔΠΓ';
+
+    #[Label('Gynecological examination leave', 'Άδεια γυναικολογικού ελέγχου')]
+    case LEAVE_GYNECOLOGICAL = 'ΑΔΓΕ';
+
+    #[Label('Election leave', 'Εκλογική άδεια')]
+    case LEAVE_ELECTION = 'ΑΔΕΚΛ';
+
     // ============================================
     // HOURLY LEAVE (ΑΔΕΙΑ-ΩΡΟΑΔΕΙΑ)
     // ============================================
@@ -150,6 +159,9 @@ enum WorkTimeType: string
 
     #[Label('Other leave (hours)', 'Άδεια Άλλη (ΩΡΕΣ)')]
     case HOURLY_OTHER = 'ΩΑΑΛ';
+
+    #[Label('Reduced hours for parents of children with disability (hours)', 'Μειωμένο ωράριο γονέων παιδιών με αναπηρία (ΩΡΕΣ)')]
+    case HOURLY_DISABLED_CHILD_PARENT = 'ΩΑΜΓΤΑ';
 
     // ============================================
     // OVERTIME (ΥΠΕΡΩΡΙΑ)
@@ -238,6 +250,9 @@ enum WorkTimeType: string
             self::LEAVE_AIDS,
             self::LEAVE_FLEXIBLE,
             self::LEAVE_OTHER,
+            self::LEAVE_BEREAVED_PARENTS,
+            self::LEAVE_GYNECOLOGICAL,
+            self::LEAVE_ELECTION,
         ];
     }
 
@@ -256,6 +271,7 @@ enum WorkTimeType: string
             self::HOURLY_PRENATAL,
             self::HOURLY_SCHOOL_PERFORMANCE,
             self::HOURLY_OTHER,
+            self::HOURLY_DISABLED_CHILD_PARENT,
         ];
     }
 
