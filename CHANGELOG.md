@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.4.1] - 2026-12-09
 
-### Added
+### Fixed
 
-- Add the `WorkTimeType` leave codes ERGANI added on production: `LEAVE_BEREAVED_PARENTS` (ΑΔΠΓ), `LEAVE_GYNECOLOGICAL` (ΑΔΓΕ), `LEAVE_ELECTION` (ΑΔΕΚΛ) and the hourly `HOURLY_DISABLED_CHILD_PARENT` (ΩΑΜΓΤΑ); `dayLeaves()` now returns 32 cases and `hourlyLeaves()` 8
+- Add the missing `WorkTimeType` leave codes that ERGANI production returns: `LEAVE_BEREAVED_PARENTS` (ΑΔΠΓ), `LEAVE_GYNECOLOGICAL` (ΑΔΓΕ), `LEAVE_ELECTION` (ΑΔΕΚΛ) and the hourly `HOURLY_DISABLED_CHILD_PARENT` (ΩΑΜΓΤΑ); `WorkTimeType::from()` no longer throws for these codes. `dayLeaves()` now returns 32 cases and `hourlyLeaves()` 8
 
 ## [2.4.0] - 2026-11-30
 
