@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.2] - 2027-01-01
+
+### Fixed
+
+- Stop the endless retry when ERGANI keeps answering 401 with `api-token-expired: true`: a request is sent at most once more, and only with a token other than the rejected one. If the token manager returns the same token, it is dropped and a login follows; if the new token is rejected too, `TokenExpiredException` is thrown
+- Throw `TokenExpiredException` at once when an explicit access token is rejected while a token manager is set, instead of sending the same token again
+- Treat a refresh token rejected with `api-token-expired: true` as `RefreshTokenExpiredException`, so that a login follows
+- Write the files of `FileToken` and `FileCache` in one step (temporary file and rename), so that another process never reads a half-written file
+- Treat a token file that is empty, unreadable or invalid as "no stored token" and log in, instead of deleting it and throwing `Error('Corrupted token file.')`
+- Keep a new token that another process has already saved when `FileToken` drops a rejected one or a login fails
+- Keep using the token in memory when `FileToken` cannot save it, without PHP warnings
+- Return `false` from `FileCache::set()`, `setMultiple()`, `delete()`, `deleteMultiple()` and `clear()` when a file cannot be written or deleted, without PHP warnings
+- Return the default from `FileCache::get()` for an unreadable entry without deleting its file
+
 ## [2.4.1] - 2026-12-09
 
 ### Fixed
@@ -347,7 +361,8 @@ Initial alpha release.
 - Renamed `Authentication` class to `AuthenticationLogin`
 - Renamed `clear` method to `failedAuthentication` in Token
 
-[Unreleased]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.4.1...HEAD
+[Unreleased]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.4.2...HEAD
+[2.4.2]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.4.1...v2.4.2
 [2.4.1]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/oxygensuite/oxygen-ergani/compare/v2.2.0...v2.3.0

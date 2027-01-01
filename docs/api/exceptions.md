@@ -93,7 +93,9 @@ class TokenExpiredException extends ErganiException
 - HTTP 401 with expired token
 
 **Automatic handling:**
-When using a token manager, `TokenExpiredException` is caught internally, the token is refreshed, and the request is retried automatically.
+When using a token manager, `TokenExpiredException` is caught internally, a new token is obtained with a refresh or a login, and the request is sent **once** more.
+
+It still reaches the caller when the new token is rejected too, when no different token could be obtained, when ERGANI answers the login request itself with `api-token-expired`, or when the client was given an explicit access token, which is never replaced.
 
 **Example:**
 

@@ -4,10 +4,14 @@ namespace Tests\Cache;
 
 use DateInterval;
 use OxygenSuite\OxygenErgani\Cache\FileCache;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\ThrowsOnWarnings;
 
 class FileCacheTest extends TestCase
 {
+    use ThrowsOnWarnings;
+
     private string $tempDir;
     private FileCache $cache;
 
@@ -17,10 +21,12 @@ class FileCacheTest extends TestCase
         mkdir($this->tempDir, 0700, true);
 
         $this->cache = new FileCache(['cache_dir' => $this->tempDir]);
+        $this->throwOnWarnings();
     }
 
     protected function tearDown(): void
     {
+        $this->stopThrowingOnWarnings();
         $this->deleteDirectory($this->tempDir);
         FileCache::resetDirectory();
     }
@@ -253,6 +259,137 @@ class FileCacheTest extends TestCase
     {
         $this->cache->set('key', 'value');
         $this->assertSame(0, $this->cache->clearExpired());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unreadableContents(): array
+    {
+        return [
+            'empty' => [''],
+            'half-written' => [substr(serialize(['data' => 'value', 'expiry' => null]), 0, 20)],
+            'not an entry' => [serialize('value')],
+            'no expiry' => [serialize(['data' => 'value'])],
+            'an invalid expiry' => [serialize(['data' => 'value', 'expiry' => 'text'])],
+            'an object that cannot be restored' => ['a:2:{s:4:"data";O:8:"DateTime":0:{}s:6:"expiry";N;}'],
+        ];
+    }
+
+    #[DataProvider('unreadableContents')]
+    public function test_unreadable_entry_returns_default_and_stays(string $contents): void
+    {
+        $path = $this->tempDir . '/' . hash('sha256', 'key') . '.cache';
+        file_put_contents($path, $contents);
+
+        $this->assertSame('fallback', $this->cache->get('key', 'fallback'));
+        $this->assertFalse($this->cache->has('key'));
+        $this->assertStringEqualsFile($path, $contents);
+
+        $this->assertTrue($this->cache->set('key', 'value'));
+        $this->assertSame('value', $this->cache->get('key'));
+    }
+
+    public function test_set_leaves_no_temporary_file(): void
+    {
+        $this->cache->set('key', 'first');
+        $this->cache->set('key', 'second');
+
+        $this->assertSame('second', $this->cache->get('key'));
+        $this->assertSame(
+            [hash('sha256', 'key') . '.cache'],
+            array_values(array_diff(scandir($this->tempDir), ['.', '..'])),
+        );
+    }
+
+    public function test_set_returns_false_when_the_directory_cannot_be_created(): void
+    {
+        file_put_contents($this->tempDir . '/file', '');
+        $cache = new FileCache(['cache_dir' => $this->tempDir . '/file/cache']);
+
+        $this->assertFalse($cache->set('key', 'value'));
+        $this->assertNull($cache->get('key'));
+    }
+
+    public function test_set_returns_false_when_the_entry_cannot_be_replaced(): void
+    {
+        $name = hash('sha256', 'key') . '.cache';
+        mkdir($this->tempDir . '/' . $name . '/content', recursive: true);
+
+        $this->assertFalse($this->cache->set('key', 'value'));
+        $this->assertSame([$name], array_values(array_diff(scandir($this->tempDir), ['.', '..'])));
+    }
+
+    public function test_set_multiple_returns_false_when_an_entry_cannot_be_saved(): void
+    {
+        mkdir($this->tempDir . '/' . hash('sha256', 'key1') . '.cache/content', recursive: true);
+
+        $this->assertFalse($this->cache->setMultiple(['key1' => 'value1', 'key2' => 'value2']));
+        $this->assertSame('value2', $this->cache->get('key2'));
+    }
+
+    public function test_deleting_returns_false_when_an_entry_cannot_be_deleted(): void
+    {
+        $this->cache->set('key', 'value');
+        $this->setDeletable(false);
+
+        try {
+            $this->assertFalse($this->cache->delete('key'));
+            $this->assertFalse($this->cache->deleteMultiple(['key', 'missing']));
+            $this->assertFalse($this->cache->set('key', 'new', 0));
+            $this->assertFalse($this->cache->clear());
+            $this->assertSame('value', $this->cache->get('key'));
+        } finally {
+            $this->setDeletable(true);
+        }
+
+        $this->assertTrue($this->cache->clear());
+    }
+
+    public function test_clear_deletes_leftover_temporary_files(): void
+    {
+        $this->cache->set('key', 'value');
+        $this->createLeftover('key', age: 0);
+
+        $this->assertTrue($this->cache->clear());
+        $this->assertSame(['.', '..'], scandir($this->tempDir));
+    }
+
+    public function test_clear_expired_deletes_only_old_temporary_files(): void
+    {
+        $old = $this->createLeftover('old', age: 7200);
+        $recent = $this->createLeftover('recent', age: 0);
+
+        $this->assertSame(0, $this->cache->clearExpired());
+        $this->assertFileDoesNotExist($old);
+        $this->assertFileExists($recent);
+    }
+
+    /**
+     * Windows does not delete a read-only file, other systems check the directory.
+     */
+    private function setDeletable(bool $deletable): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            chmod($this->tempDir . '/' . hash('sha256', 'key') . '.cache', $deletable ? 0600 : 0400);
+
+            return;
+        }
+
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('Root can delete any file.');
+        }
+
+        chmod($this->tempDir, $deletable ? 0700 : 0500);
+    }
+
+    private function createLeftover(string $key, int $age): string
+    {
+        $path = $this->tempDir . '/' . hash('sha256', $key) . '.cache.0123456789abcdef.tmp';
+        file_put_contents($path, 'leftover');
+        touch($path, time() - $age);
+
+        return $path;
     }
 
     private function deleteDirectory(string $dir): void

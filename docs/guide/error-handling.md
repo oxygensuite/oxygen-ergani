@@ -79,8 +79,17 @@ try {
 ```
 
 ::: tip Automatic Token Refresh
-When using a token manager, token refresh is handled automatically. The `TokenExpiredException` is caught internally, the token is refreshed, and the request is retried.
+When using a token manager, token refresh is handled automatically. If ERGANI rejects the access token as expired, the package gets a new one (with a refresh or a login) and sends the request **once** more. No other error is retried: after a timeout, a connection error or a 5xx response, the exception reaches you after a single attempt.
 :::
+
+With a token manager set, `TokenExpiredException` can still reach you when:
+
+- ERGANI rejects the new token too
+- No different token could be obtained, so the request was not sent again
+- ERGANI answers the login request itself with `api-token-expired`
+- The client was given an explicit access token (`new WorkCard($token)`): it is never replaced, and the stored token of the token manager is not touched
+
+If the refresh or the login fails, you get the exception of that failure and the request is not sent again.
 
 ---
 
@@ -215,6 +224,20 @@ try {
     // Catches everything including AuthenticationException
 } catch (AuthenticationException $e) {
     // Never reached
+}
+```
+
+---
+
+## Success Without a Protocol Number
+
+A submission that ERGANI answers with HTTP 200 but without a protocol number is returned as a success. Check that the protocol is not empty. If it is, treat the outcome as unknown and check in ERGANI before you send the document again, because ERGANI accepts duplicate work cards:
+
+```php
+$response = (new WorkCard())->handle($card);
+
+if (empty($response[0]->protocol)) {
+    // Unknown outcome: check in ERGANI before sending again
 }
 ```
 

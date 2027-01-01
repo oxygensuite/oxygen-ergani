@@ -112,8 +112,12 @@ Your custom manager must implement these methods:
 | `isAccessTokenExpired()` | Check if access token has expired |
 | `isRefreshTokenExpired()` | Check if refresh token has expired |
 | `setAuthToken(AuthenticationToken)` | Store new tokens after auth/refresh |
-| `failedAuthentication()` | Handle authentication failures |
+| `failedAuthentication()` | Clear the stored token, so that the next `authenticate()` logs in |
 | `authToken(string)` | Return the AuthenticationToken object |
+
+::: warning `failedAuthentication()` must clear the stored token
+When ERGANI rejects a token that has not expired by the local clock, the package calls `failedAuthentication()` and then `authenticate()` to get a new one. If `authenticate()` still returns the rejected token, the request is not sent again and a `TokenExpiredException` is thrown.
+:::
 
 ## Database Migration
 

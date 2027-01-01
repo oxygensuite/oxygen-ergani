@@ -159,7 +159,8 @@ class Client
     }
 
     /**
-     * Make a request to the API.
+     * Make a request to the API. If ERGANI rejects the access token of the
+     * token manager as expired, the request is sent once more with a new one.
      *
      * @param string $method The HTTP method
      * @param string $uri The URI to make the request to
@@ -173,6 +174,28 @@ class Client
     {
         $this->validateUri($uri);
         $client = $this->createClient();
+
+        try {
+            return $this->send($client, $method, $uri, $body, $query);
+        } catch (TokenExpiredException $e) {
+            if (!$this->usesTokenManager()) {
+                throw $e;
+            }
+
+            return $this->send($this->createClientWithNewToken($e), $method, $uri, $body, $query);
+        }
+    }
+
+    /**
+     * Send a single request and validate its response.
+     *
+     * @param array<string, mixed>|string|null $body
+     * @param array<string, mixed>|null $query
+     *
+     * @throws ErganiException
+     */
+    private function send(BaseClient $client, string $method, string $uri, array|string|null $body, ?array $query): static
+    {
         $this->response = null;
 
         try {
@@ -180,17 +203,50 @@ class Client
             $this->validateResponse();
 
             return $this;
-        } catch (TokenExpiredException $e) {
-            // Access token has expired, try to refresh it
-            if (Token::hasTokenManager()) {
-                Token::currentTokenManager()->authenticate();
-
-                return $this->request($method, $uri, $body, $query);
-            }
-
-            throw $e;
         } catch (GuzzleException $e) {
             throw new ErganiException($e->getMessage(), $e->getCode(), $e);
+        }
+    }
+
+    /**
+     * Whether the access token comes from the token manager. Login and refresh
+     * requests have no access token, and an explicit one cannot be renewed.
+     */
+    private function usesTokenManager(): bool
+    {
+        return $this->requiresAuthentication() && empty($this->accessToken) && Token::hasTokenManager();
+    }
+
+    /**
+     * Creates a client with an access token other than the rejected one.
+     *
+     * @throws TokenExpiredException The given rejection, if there is no other token
+     * @throws ErganiException If the refresh or the login fails
+     */
+    private function createClientWithNewToken(TokenExpiredException $rejection): BaseClient
+    {
+        $rejectedToken = $this->config->getBearerToken();
+        $tokenManager = Token::currentTokenManager();
+        $newToken = $tokenManager->authenticate();
+
+        // The token is still valid by the local clock: drop it, so that a login follows
+        if ($newToken === $rejectedToken) {
+            $tokenManager->failedAuthentication();
+            $newToken = $tokenManager->authenticate();
+        }
+
+        if (empty($newToken) || $newToken === $rejectedToken) {
+            throw $rejection;
+        }
+
+        // Exactly this token is used, without asking the token manager again
+        $explicitToken = $this->accessToken;
+        $this->accessToken = $newToken;
+
+        try {
+            return $this->createClient();
+        } finally {
+            $this->accessToken = $explicitToken;
         }
     }
 

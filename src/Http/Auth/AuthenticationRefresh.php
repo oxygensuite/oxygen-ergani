@@ -6,6 +6,7 @@ use OxygenSuite\OxygenErgani\Enums\Environment;
 use OxygenSuite\OxygenErgani\Exceptions\AuthenticationException;
 use OxygenSuite\OxygenErgani\Exceptions\ErganiException;
 use OxygenSuite\OxygenErgani\Exceptions\RefreshTokenExpiredException;
+use OxygenSuite\OxygenErgani\Exceptions\TokenExpiredException;
 use OxygenSuite\OxygenErgani\Http\Client;
 use OxygenSuite\OxygenErgani\Http\ClientConfig;
 use OxygenSuite\OxygenErgani\Responses\AuthenticationToken;
@@ -37,7 +38,7 @@ class AuthenticationRefresh extends Client
                 'AccessToken' => $accessToken,
                 'RefreshToken' => $refreshToken,
             ])->morphTo(AuthenticationToken::class);
-        } catch (AuthenticationException $exception) {
+        } catch (AuthenticationException|TokenExpiredException $exception) {
             throw new RefreshTokenExpiredException($exception->getMessage());
         }
     }

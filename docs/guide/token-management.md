@@ -53,6 +53,7 @@ $manager = new FileToken('username', 'password');
 - Default `.cache/` directory includes `.htaccess` for Apache
 - For Nginx: `location ~ /\.cache { deny all; }`
 - Recommended: Store tokens outside the web root
+- Use one system user for everything that shares the directory (web server, cron jobs, queue workers). Each save replaces the file with one that only the saving user can read, so a different user finds no token and logs in again
 
 **Hashing:**
 - Filenames use SHA-256 hash of `username + password + userType + environment`

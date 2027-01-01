@@ -4,10 +4,10 @@ namespace OxygenSuite\OxygenErgani\Storage;
 
 use DateTime;
 use DateTimeImmutable;
-use Error;
 use OxygenSuite\OxygenErgani\Enums\UserType;
 use OxygenSuite\OxygenErgani\Http\Client;
 use OxygenSuite\OxygenErgani\Responses\AuthenticationToken;
+use OxygenSuite\OxygenErgani\Support\AtomicFile;
 
 class FileToken extends Token
 {
@@ -16,6 +16,9 @@ class FileToken extends Token
     private ?string $instanceDirectory = null;
     private string $filename;
     private ?AuthenticationToken $token = null;
+
+    /** @var array<int, string> Access tokens that must not be used again */
+    private array $droppedAccessTokens = [];
 
     /**
      * @param string $username
@@ -67,8 +70,16 @@ class FileToken extends Token
 
     public function failedAuthentication(): static
     {
+        if ($this->token?->accessToken !== null) {
+            $this->droppedAccessTokens[] = $this->token->accessToken;
+        }
+
         $this->token = null;
-        $this->deleteFile();
+
+        // Another process may have already saved a new token, which is kept
+        if ($this->droppedAccessTokens === [] || $this->isDropped($this->storedToken())) {
+            $this->deleteFile();
+        }
 
         return $this;
     }
@@ -97,60 +108,79 @@ class FileToken extends Token
         ));
     }
 
+    /**
+     * Saves the token for the next requests. If it cannot be saved, the token
+     * is still available in memory and the next process logs in again.
+     */
     public function saveToFile(): void
     {
-        $directory = $this->getDirectory();
-
-        if (!is_dir($directory)) {
-            mkdir($directory, 0700, true);
-        }
-
         $token = $this->token;
-        $path = $this->path();
 
-        file_put_contents($path, json_encode([
+        $contents = json_encode([
             'token' => [
                 'accessToken' => $token->accessToken ?? null,
                 'accessTokenExpiresAt' => $token->accessTokenExpiresAt?->getTimestamp() ?? null,
                 'refreshToken' => $token->refreshToken ?? null,
                 'refreshTokenExpiresAt' => $token->refreshTokenExpiresAt?->getTimestamp() ?? null,
             ],
-        ]));
+        ]);
 
-        chmod($path, 0600);
+        if ($contents !== false) {
+            AtomicFile::write($this->path(), $contents);
+        }
     }
 
     public function readFromFile(): void
     {
-        if (! $this->fileExists()) {
-            return;
+        $token = $this->storedToken();
+
+        // A dropped token is still in the file if the file could not be deleted
+        if ($token !== null && !$this->isDropped($token)) {
+            $this->token = $token;
+        }
+    }
+
+    private function isDropped(?AuthenticationToken $token): bool
+    {
+        return in_array($token?->accessToken, $this->droppedAccessTokens, true);
+    }
+
+    /**
+     * The token in the file. A file that is missing, unreadable or invalid
+     * means that there is none; the next successful login replaces it.
+     */
+    private function storedToken(): ?AuthenticationToken
+    {
+        $data = json_decode(AtomicFile::read($this->path()) ?? '', true);
+        $stored = $data['token'] ?? null;
+        $accessToken = $stored['accessToken'] ?? null;
+
+        if (!is_string($accessToken) || $accessToken === '') {
+            return null;
         }
 
-        $contents = file_get_contents($this->path());
-        if ($contents === false) {
-            return;
-        }
+        $refreshToken = $stored['refreshToken'] ?? null;
 
-        $data = json_decode($contents, true);
-        if (empty($data)) {
-            $this->deleteFile();
+        $token = new AuthenticationToken();
+        $token->accessToken = $accessToken;
+        $token->accessTokenExpiresAt = $this->dateFromTimestamp($stored['accessTokenExpiresAt'] ?? null);
+        $token->refreshToken = is_string($refreshToken) ? $refreshToken : null;
+        $token->refreshTokenExpiresAt = $this->dateFromTimestamp($stored['refreshTokenExpiresAt'] ?? null);
 
-            throw new Error('Corrupted token file.');
-        }
+        return $token;
+    }
 
-        $token = $data['token'] ?? [];
-        $this->token = new AuthenticationToken();
-        $this->token->accessToken = $token['accessToken'] ?? null;
-        $this->token->accessTokenExpiresAt = (new DateTimeImmutable())->setTimestamp($token['accessTokenExpiresAt'] ?? null);
-        $this->token->refreshToken = $token['refreshToken'] ?? null;
-        $this->token->refreshTokenExpiresAt = (new DateTimeImmutable())->setTimestamp($token['refreshTokenExpiresAt'] ?? null);
+    /**
+     * An invalid timestamp becomes a date in the past: the token has expired.
+     */
+    private function dateFromTimestamp(mixed $timestamp): DateTimeImmutable
+    {
+        return (new DateTimeImmutable())->setTimestamp(is_int($timestamp) ? $timestamp : 0);
     }
 
     public function deleteFile(): void
     {
-        if ($this->fileExists()) {
-            unlink($this->path());
-        }
+        AtomicFile::delete($this->path());
     }
 
     public function fileExists(): bool
@@ -229,10 +259,10 @@ class FileToken extends Token
         }
 
         foreach ($files as $file) {
-            if (is_file($file)) {
-                unlink($file);
-            }
+            AtomicFile::delete($file);
         }
+
+        AtomicFile::deleteTemporaryFiles($dir, 'json');
     }
 
     /**

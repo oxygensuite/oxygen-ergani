@@ -4,11 +4,16 @@ namespace OxygenSuite\OxygenErgani\Cache;
 
 use DateInterval;
 use DateTime;
+use OxygenSuite\OxygenErgani\Support\AtomicFile;
 use Psr\SimpleCache\CacheInterface;
 use Psr\SimpleCache\InvalidArgumentException;
+use Throwable;
 
 class FileCache implements CacheInterface
 {
+    /** Seconds after which a temporary file cannot belong to a write in progress. */
+    private const TEMPORARY_FILE_MAX_AGE = 3600;
+
     private static ?string $customDirectory = null;
 
     private ?string $instanceDirectory = null;
@@ -26,25 +31,14 @@ class FileCache implements CacheInterface
     public function get(string $key, mixed $default = null): mixed
     {
         $path = $this->path($key);
+        $entry = $this->decode(AtomicFile::read($path) ?? '');
 
-        if (! file_exists($path) || ! is_file($path)) {
-            return $default;
-        }
-
-        $contents = file_get_contents($path);
-        if ($contents === false) {
-            return $default;
-        }
-
-        $entry = @unserialize($contents);
-        if (! is_array($entry) || ! array_key_exists('data', $entry)) {
-            $this->deleteFile($path);
-
+        if ($entry === null) {
             return $default;
         }
 
         if ($entry['expiry'] !== null && $entry['expiry'] < time()) {
-            $this->deleteFile($path);
+            AtomicFile::delete($path);
 
             return $default;
         }
@@ -60,32 +54,17 @@ class FileCache implements CacheInterface
             return $this->delete($key);
         }
 
-        $directory = $this->getDirectory();
-
-        if (! is_dir($directory)) {
-            mkdir($directory, 0700, true);
-        }
-
         $entry = [
             'data' => $value,
             'expiry' => $seconds !== null ? time() + $seconds : null,
         ];
 
-        $path = $this->path($key);
-        $result = file_put_contents($path, serialize($entry));
-
-        if ($result !== false) {
-            chmod($path, 0600);
-        }
-
-        return $result !== false;
+        return AtomicFile::write($this->path($key), serialize($entry));
     }
 
     public function delete(string $key): bool
     {
-        $this->deleteFile($this->path($key));
-
-        return true;
+        return AtomicFile::delete($this->path($key));
     }
 
     public function clear(): bool
@@ -101,13 +80,15 @@ class FileCache implements CacheInterface
             return true;
         }
 
+        $cleared = true;
+
         foreach ($files as $file) {
-            if (is_file($file)) {
-                unlink($file);
-            }
+            $cleared = AtomicFile::delete($file) && $cleared;
         }
 
-        return true;
+        AtomicFile::deleteTemporaryFiles($directory, 'cache');
+
+        return $cleared;
     }
 
     public function has(string $key): bool
@@ -142,11 +123,13 @@ class FileCache implements CacheInterface
      */
     public function setMultiple(iterable $values, int|DateInterval|null $ttl = null): bool
     {
+        $saved = true;
+
         foreach ($values as $key => $value) {
-            $this->set($key, $value, $ttl);
+            $saved = $this->set($key, $value, $ttl) && $saved;
         }
 
-        return true;
+        return $saved;
     }
 
     /**
@@ -156,11 +139,13 @@ class FileCache implements CacheInterface
      */
     public function deleteMultiple(iterable $keys): bool
     {
+        $deleted = true;
+
         foreach ($keys as $key) {
-            $this->delete($key);
+            $deleted = $this->delete($key) && $deleted;
         }
 
-        return true;
+        return $deleted;
     }
 
     /**
@@ -221,29 +206,21 @@ class FileCache implements CacheInterface
         $now = time();
 
         foreach ($files as $file) {
-            if (! is_file($file)) {
+            $contents = AtomicFile::read($file);
+            if ($contents === null) {
                 continue;
             }
 
-            $contents = file_get_contents($file);
-            if ($contents === false) {
-                continue;
-            }
+            $entry = $this->decode($contents);
+            $isCorrupted = $entry === null;
+            $isExpired = isset($entry['expiry']) && $entry['expiry'] < $now;
 
-            $entry = @unserialize($contents);
-
-            if (! is_array($entry) || ! array_key_exists('data', $entry)) {
-                unlink($file);
-                $removed++;
-
-                continue;
-            }
-
-            if ($entry['expiry'] !== null && $entry['expiry'] < $now) {
-                unlink($file);
+            if (($isCorrupted || $isExpired) && AtomicFile::delete($file)) {
                 $removed++;
             }
         }
+
+        AtomicFile::deleteTemporaryFiles($directory, 'cache', self::TEMPORARY_FILE_MAX_AGE);
 
         return $removed;
     }
@@ -253,11 +230,25 @@ class FileCache implements CacheInterface
         return $this->getDirectory() . '/' . hash('sha256', $key) . '.cache';
     }
 
-    private function deleteFile(string $path): void
+    /**
+     * @return array{data: mixed, expiry: int|null}|null Null if the contents are not a cache entry
+     */
+    private function decode(string $contents): ?array
     {
-        if (file_exists($path) && is_file($path)) {
-            unlink($path);
+        try {
+            $entry = @unserialize($contents);
+        } catch (Throwable) {
+            // An object in the entry does not match its class any more
+            return null;
         }
+
+        if (! is_array($entry) || ! array_key_exists('data', $entry) || ! array_key_exists('expiry', $entry)) {
+            return null;
+        }
+
+        $expiry = $entry['expiry'];
+
+        return $expiry === null || is_int($expiry) ? ['data' => $entry['data'], 'expiry' => $expiry] : null;
     }
 
     private function ttlToSeconds(int|DateInterval|null $ttl): ?int
